@@ -81,6 +81,8 @@ class HybridHydeRetriever:
 
         self.hyde_llm = ChatOpenAI(
             model=config.LLM_MODEL,
+            api_key=config.RAPID_ROUTER_API_KEY,
+            base_url=config.RAPID_ROUTER_BASE_URL,
             temperature=0,
             max_tokens=config.HYDE_MAX_TOKENS,
             timeout=config.HYDE_TIMEOUT_SECONDS + 2,

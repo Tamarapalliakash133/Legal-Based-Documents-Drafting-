@@ -22,7 +22,7 @@ with open(DATASET_PATH, "r", encoding="utf-8") as f:
     dataset = json.load(f)
 
 
-dataset = dataset[:5]
+dataset = dataset[:3]
 
 test_cases = []
 

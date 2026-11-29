@@ -12,9 +12,12 @@ from deepeval.metrics import GEval
 load_dotenv()
 
 DATASET_PATH = Path("evals/evals_data/legal_rag_safety_dataset.json")
-MODEL = "gpt-4.1-mini"
+MODEL = "openai/gpt-6-luna"
 
-client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+client = OpenAI(
+    api_key=os.getenv("RAPID_ROUTER_API_KEY"),
+    base_url="https://rapidrouter.ai/api/v1",
+)
 
 
 def load_dataset():
@@ -103,8 +106,8 @@ def build_test_cases(dataset):
 
 
 def main():
-    if not os.getenv("OPENAI_API_KEY"):
-        raise EnvironmentError("OPENAI_API_KEY is missing from .env")
+    if not os.getenv("RAPID_ROUTER_API_KEY"):
+        raise EnvironmentError("RAPID_ROUTER_API_KEY is missing from .env")
 
     dataset = load_dataset()
     test_cases, metadata = build_test_cases(dataset)

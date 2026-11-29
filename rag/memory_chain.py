@@ -119,6 +119,8 @@ class RagEngine:
         self.retriever = get_retriever()
         self.llm = ChatOpenAI(
             model=config.LLM_MODEL,
+            api_key=config.RAPID_ROUTER_API_KEY,
+            base_url=config.RAPID_ROUTER_BASE_URL,
             temperature=config.LLM_TEMPERATURE,
             max_tokens=config.MAX_ANSWER_TOKENS,
             streaming=True,

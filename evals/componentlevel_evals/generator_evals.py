@@ -15,7 +15,6 @@ with open("evals/evals_data/ragas_law_dataset.json", "r", encoding="utf-8") as f
 
 data_small = data[:5]
 
-
 test_cases = []
 
 for item in data_small:

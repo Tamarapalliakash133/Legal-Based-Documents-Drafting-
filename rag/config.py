@@ -3,7 +3,9 @@ from dotenv import load_dotenv
 load_dotenv()
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
-LLM_MODEL = "gpt-4o-mini"
+RAPID_ROUTER_API_KEY = os.getenv("RAPID_ROUTER_API_KEY")
+RAPID_ROUTER_BASE_URL = "https://rapidrouter.ai/api/v1"
+LLM_MODEL = "openai/gpt-6-luna"
 EMBEDDING_MODEL = "text-embedding-3-small"
 LLM_TEMPERATURE = 0.0
 
@@ -62,4 +64,8 @@ CORS_ORIGINS = os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1
 if not OPENAI_API_KEY:
     raise EnvironmentError(
         "OPENAI_API_KEY is not set sorry for interruption we will solve very soon"
+    )
+if not RAPID_ROUTER_API_KEY:
+    raise EnvironmentError(
+        "RAPID_ROUTER_API_KEY is not set sorry for interruption we will solve very soon"
     )

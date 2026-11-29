@@ -11,13 +11,11 @@ from rag.cache_file import get_cached_embeddings
 
 def load_and_chunk(pdf_path:str):
     if not os.path.exists(pdf_path):
-        raise FileNotFoundError(
-            collection.insert_one({
-                "file" : "not found",
-                "file_name" : pdf_path
-            })
-            
-        )
+        collection.insert_one({
+            "file" : "not found",
+            "file_name" : pdf_path
+        })
+        raise FileNotFoundError(f"PDF not found: {pdf_path}")
 
     loader = PyPDFLoader(pdf_path)
     pages = loader.load()

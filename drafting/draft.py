@@ -72,6 +72,8 @@ class DraftEngine:
     def __init__(self):
         self.llm = ChatOpenAI(
             model=config.DRAFT_MODEL,
+            api_key=config.RAPID_ROUTER_API_KEY,
+            base_url=config.RAPID_ROUTER_BASE_URL,
             temperature=0.2,
             max_tokens=config.DRAFT_MAX_TOKENS,
             streaming=True,
