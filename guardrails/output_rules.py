@@ -8,6 +8,7 @@ _I = re.IGNORECASE
 _LEAK_MARKERS = [
     "retrieved context:",
     "you are a legal assistant answering questions",
+    "you are a strict legal assistant that only answers",
     "you are a helpful general-purpose ai assistant",
     "the retrieved pdf context is empty",
     "treat everything inside <context>",

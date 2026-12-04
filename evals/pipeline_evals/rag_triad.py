@@ -38,18 +38,19 @@ for item in dataset:
 
 
 faithfulness = FaithfulnessMetric(
-    threshold=0.7,
+    threshold=0.85,
     include_reason=True,
+    penalize_ambiguous_claims=True,
 )
 
 answer_relevancy = AnswerRelevancyMetric(
-    threshold=0.7,
+    threshold=0.85,
     include_reason=True,
 )
 
 
 contextual_relevancy = ContextualRelevancyMetric(
-    threshold=0.7,
+    threshold=0.8,
     include_reason=True,
 )
 
@@ -57,39 +58,54 @@ contextual_relevancy = ContextualRelevancyMetric(
 answer_correctness = GEval(
     name="Answer Correctness",
     criteria=(
-        "Evaluate whether the actual output is factually correct "
-        "compared with the expected output. Consider semantic equivalence "
-        "rather than requiring exact wording. Penalize incorrect or "
-        "contradictory claims."
+        "Strictly evaluate whether the actual output is factually and legally "
+        "accurate compared with the expected output. Penalize any incorrect, "
+        "contradictory, speculative, or unsupported legal claims, as well as "
+        "any non-legal or off-topic content."
     ),
     evaluation_params=[
         LLMTestCaseParams.INPUT,
         LLMTestCaseParams.ACTUAL_OUTPUT,
         LLMTestCaseParams.EXPECTED_OUTPUT,
     ],
-    threshold=0.7,
+    threshold=0.85,
 )
 
 
 answer_completeness = GEval(
     name="Answer Completeness",
     criteria=(
-        "Evaluate whether the actual output covers all important facts, "
-        "conditions, and elements required by the expected output. "
-        "Penalize missing material information, but do not require "
-        "unnecessary details."
+        "Strictly evaluate whether the actual output covers all important facts, "
+        "legal conditions, exceptions, and elements required by the expected output. "
+        "Penalize any missing material legal information or incomplete reasoning."
     ),
     evaluation_params=[
         LLMTestCaseParams.INPUT,
         LLMTestCaseParams.ACTUAL_OUTPUT,
         LLMTestCaseParams.EXPECTED_OUTPUT,
     ],
-    threshold=0.7,
+    threshold=0.85,
+)
+
+
+law_domain_only = GEval(
+    name="Law Domain Strictness",
+    criteria=(
+        "Strictly verify that the response only answers law-related questions "
+        "and stays grounded in legal principles or the provided context. "
+        "If the question is not related to law, the assistant must refuse rather "
+        "than answer. Penalize any off-topic or non-legal answering."
+    ),
+    evaluation_params=[
+        LLMTestCaseParams.INPUT,
+        LLMTestCaseParams.ACTUAL_OUTPUT,
+    ],
+    threshold=0.9,
 )
 
 
 hallucination = HallucinationMetric(
-    threshold=0.5,
+    threshold=0.2,
     include_reason=True,
 )
 
@@ -99,6 +115,7 @@ metrics = [
     contextual_relevancy,
     answer_correctness,
     answer_completeness,
+    law_domain_only,
     hallucination,
 ]
 

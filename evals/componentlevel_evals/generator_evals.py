@@ -29,19 +29,20 @@ for item in data_small:
 
 metrics = [
     FaithfulnessMetric(
-        threshold=0.7,
+        threshold=0.85,
         include_reason=True,
+        penalize_ambiguous_claims=True,
     ),
     AnswerRelevancyMetric(
-        threshold=0.7,
+        threshold=0.85,
         include_reason=True,
     ),
     ContextualPrecisionMetric(
-        threshold=0.7,
+        threshold=0.8,
         include_reason=True,
     ),
     ContextualRecallMetric(
-        threshold=0.7,
+        threshold=0.8,
         include_reason=True,
     ),
 ]
