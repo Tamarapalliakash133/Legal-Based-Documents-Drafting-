@@ -26,6 +26,7 @@ from observability.monitor import setup_observability
 setup_observability() 
 
 from drafting.draft import DOC_TYPES, build_pdf, get_draft_engine
+from drafting.review import get_review_engine
 from guardrails.input_rules import check_input
 from ocr.text_extract import extract_text, ocr_available, warm_ocr
 from rag.cache_file import redis_available, setup_llm_cache
@@ -126,6 +127,22 @@ class DraftPatch(BaseModel):
 class PdfIn(BaseModel):
     title: str = "Draft"
     content: str
+
+
+class ReviewGenerateIn(BaseModel):
+    workspace_id: str
+    draft_id: Optional[str] = None
+    document_type: str = "custom"
+    jurisdiction: str = ""
+    document_text: str = Field(min_length=1, max_length=40000)
+
+
+class ReviewReportIn(BaseModel):
+    draft_id: Optional[str] = None
+    title: str = Field(min_length=1, max_length=120)
+    jurisdiction: str = ""
+    document_text: str = Field(max_length=40000)
+    report: dict
 
 
 def _sse(event: dict) -> str:
@@ -312,6 +329,56 @@ async def make_pdf(body: PdfIn):
     fname = "".join(c if c.isalnum() or c in "-_ " else "_" for c in body.title).strip().replace(" ", "_") or "draft"
     return Response(pdf, media_type="application/pdf",
                     headers={"Content-Disposition": f'attachment; filename="{fname}.pdf"'})
+
+
+@app.post("/api/drafts/review")
+async def review_document(body: ReviewGenerateIn):
+    ws = _need(store.get_workspace(body.workspace_id), "Workspace")
+    name = next((d["name"] for d in DOC_TYPES if d["id"] == body.document_type),
+                body.document_type or "legal document")
+    engine = get_review_engine()
+
+    async def stream():
+        try:
+            async for ev in engine.review_stream(
+                body.document_text,
+                document_type=name,
+                jurisdiction=body.jurisdiction,
+                workspace=f"{ws['name']}. {ws['description']}".strip(),
+            ):
+                yield _sse(ev)
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:
+            log_event("review_error", error=str(e)[:300])
+            yield _sse({"type": "error", "message": "Legal document review failed. Please try again."})
+
+    return StreamingResponse(stream(), media_type="text/event-stream", headers=SSE_HEADERS)
+
+
+@app.get("/api/workspaces/{wid}/review-reports")
+def list_review_reports(wid: str):
+    _need(store.get_workspace(wid), "Workspace")
+    return store.list_review_reports(wid)
+
+
+@app.post("/api/workspaces/{wid}/review-reports")
+def create_review_report(wid: str, body: ReviewReportIn):
+    _need(store.get_workspace(wid), "Workspace")
+    return store.create_review_report(
+        wid, body.title, body.jurisdiction, body.document_text, body.report, body.draft_id
+    )
+
+
+@app.get("/api/review-reports/{rid}")
+def get_review_report(rid: str):
+    return _need(store.get_review_report(rid), "Review report")
+
+
+@app.delete("/api/review-reports/{rid}")
+def delete_review_report(rid: str):
+    store.delete_review_report(rid)
+    return {"ok": True}
 
 
 ALLOWED_OCR = {".png", ".jpg", ".jpeg", ".webp", ".bmp", ".tif", ".tiff", ".pdf"}

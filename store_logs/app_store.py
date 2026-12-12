@@ -28,6 +28,12 @@ CREATE TABLE IF NOT EXISTS drafts(
   title TEXT NOT NULL, doc_type TEXT DEFAULT '', details TEXT DEFAULT '', content TEXT DEFAULT '',
   created_at REAL, updated_at REAL);
 CREATE INDEX IF NOT EXISTS idx_drafts_ws ON drafts(workspace_id, updated_at DESC);
+CREATE TABLE IF NOT EXISTS review_reports(
+  id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id) ON DELETE CASCADE,
+  draft_id TEXT REFERENCES drafts(id) ON DELETE SET NULL,
+  title TEXT NOT NULL, jurisdiction TEXT DEFAULT '', document_text TEXT DEFAULT '',
+  report TEXT DEFAULT '{}', created_at REAL, updated_at REAL);
+CREATE INDEX IF NOT EXISTS idx_reviews_ws ON review_reports(workspace_id, updated_at DESC);
 """
 
 
@@ -166,3 +172,29 @@ def update_draft(did: str, **fields):
 
 def delete_draft(did: str):
     _q("DELETE FROM drafts WHERE id=?", (did,))
+
+
+def list_review_reports(wid: str):
+    return [dict(r) for r in _q(
+        """SELECT id, workspace_id, draft_id, title, jurisdiction, created_at, updated_at
+           FROM review_reports WHERE workspace_id=? ORDER BY updated_at DESC""", (wid,))]
+
+
+def create_review_report(wid: str, title: str, jurisdiction: str,
+                         document_text: str, report: dict, draft_id: str | None = None):
+    rid, now = _id(), time.time()
+    _q("INSERT INTO review_reports VALUES(?,?,?,?,?,?,?,?,?)",
+       (rid, wid, draft_id, title[:120], jurisdiction[:120], document_text[:40000],
+        json.dumps(report, ensure_ascii=False), now, now))
+    return get_review_report(rid)
+
+
+def get_review_report(rid: str):
+    r = _d(_q("SELECT * FROM review_reports WHERE id=?", (rid,), one=True))
+    if r:
+        r["report"] = json.loads(r["report"] or "{}")
+    return r
+
+
+def delete_review_report(rid: str):
+    _q("DELETE FROM review_reports WHERE id=?", (rid,))

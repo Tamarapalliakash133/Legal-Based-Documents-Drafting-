@@ -30,6 +30,10 @@ export const api = {
   createDraft: (wid, b) => request(`/workspaces/${wid}/drafts`, { method: 'POST', body: b }),
   updateDraft: (id, b) => request(`/drafts/${id}`, { method: 'PATCH', body: b }),
   deleteDraft: (id) => request(`/drafts/${id}`, { method: 'DELETE' }),
+  reviewReports: (wid) => request(`/workspaces/${wid}/review-reports`),
+  reviewReport: (id) => request(`/review-reports/${id}`),
+  createReviewReport: (wid, b) => request(`/workspaces/${wid}/review-reports`, { method: 'POST', body: b }),
+  deleteReviewReport: (id) => request(`/review-reports/${id}`, { method: 'DELETE' }),
   ocr: (file) => {
     const fd = new FormData()
     fd.append('file', file)
