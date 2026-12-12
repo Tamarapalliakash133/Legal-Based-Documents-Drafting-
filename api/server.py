@@ -1,10 +1,18 @@
 import asyncio
 import json
 import os
+import sys
 import tempfile
 import threading
 from contextlib import asynccontextmanager
 from typing import Optional
+
+# When this file is run directly (``python api/server.py``), Python puts only
+# ``api/`` on sys.path.  Add the project root so sibling packages such as
+# ``rag`` and ``guardrails`` remain importable.
+PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if PROJECT_ROOT not in sys.path:
+    sys.path.insert(0, PROJECT_ROOT)
 
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -143,7 +151,10 @@ def health():
         "redis": redis_available(),
         "tracing": os.environ.get("LANGSMITH_TRACING") == "true",
         "hyde": config.HYDE_ENABLED,
-        "reranker": r._reranker is not None,
+        "reranker": False,
+        "retrieval": "hybrid_bm25_faiss_rrf",
+        "index_signature": config.INDEX_SIGNATURE,
+        "pdf_path": config.PDF_PATH,
         "ocr": ocr_available(),
         "model": config.LLM_MODEL,
     }
@@ -346,3 +357,14 @@ if os.path.isdir(FRONTEND_DIST):
         if path and os.path.isfile(f):
             return FileResponse(f)
         return FileResponse(os.path.join(FRONTEND_DIST, "index.html"))
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run(
+        app,
+        host="0.0.0.0",
+        port=int(os.getenv("PORT", "10000")),
+        reload=False,
+    )

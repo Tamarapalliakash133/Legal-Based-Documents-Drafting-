@@ -1,4 +1,5 @@
 import asyncio
+import os
 import re
 import time
 from typing import AsyncIterator, Dict, List, Optional
@@ -95,12 +96,14 @@ def _sources(docs) -> List[dict]:
     seen, out = set(), []
     for d in docs:
         page = d.metadata.get("page_label", d.metadata.get("page"))
+        source = d.metadata.get("source") or d.metadata.get("file_name")
+        file_name = os.path.basename(source) if source else "law_documents.pdf"
         snippet = " ".join(d.page_content.split())[:240]
-        key = (page, snippet[:60])
+        key = (file_name, page, snippet[:60])
         if key in seen:
             continue
         seen.add(key)
-        out.append({"page": page, "snippet": snippet})
+        out.append({"file": file_name, "page": page, "snippet": snippet})
     return out
 
 
@@ -166,7 +169,13 @@ class RagEngine:
 
     
         hist_sig = make_key(*[m["content"][:300] for m in history[-2:]]) if history else "-"
-        akey = "ans:" + make_key(q.lower().strip(), hist_sig, config.PROMPT_VERSION, config.LLM_MODEL)
+        akey = "ans:" + make_key(
+            config.INDEX_SIGNATURE,
+            q.lower().strip(),
+            hist_sig,
+            config.PROMPT_VERSION,
+            config.LLM_MODEL,
+        )
         hit = kv_get(akey)
         if hit:
             text = hit["answer"]

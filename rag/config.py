@@ -11,6 +11,8 @@ LLM_TEMPERATURE = 0.0
 
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PDF_PATH = os.getenv("PDF_PATH", os.path.join(_ROOT, "documents", "law_documents.pdf"))
+if not os.path.isabs(PDF_PATH):
+    PDF_PATH = os.path.join(_ROOT, PDF_PATH)
 
 CHUNK_SIZE = 1000
 CHUNK_OVERLAP = 150
@@ -20,6 +22,8 @@ BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 STORE_DIR = os.path.join(BASE_DIR,"store")
 FAISS_DIR = os.path.join(STORE_DIR,"faiss_index")
 BM25_DOCS_PATH = os.path.join(STORE_DIR,"bm25_docs.pkl")
+INDEX_MANIFEST_PATH = os.path.join(STORE_DIR, "index_manifest.json")
+INDEX_SIGNATURE = "uninitialized"
 EMBED_CACHE_DIR = os.path.join(STORE_DIR,"embed_cache")
 
 TOP_K_SEMANTIC = 5

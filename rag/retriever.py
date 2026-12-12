@@ -159,7 +159,12 @@ class HybridHydeRetriever:
         use_hyde = config.HYDE_ENABLED if use_hyde is None else use_hyde
 
         # New cache namespace prevents reuse of results cached with the old reranker.
-        ckey = "ret_no_rerank:" + make_key(question.lower().strip(), history[-400:], use_hyde)
+        ckey = "ret_no_rerank:" + make_key(
+            config.INDEX_SIGNATURE,
+            question.lower().strip(),
+            history[-400:],
+            use_hyde,
+        )
         hit = kv_get(ckey)
         if hit:
             return RetrievalResult(_from_json(hit["docs"]), hit["hyde"], hit.get("passage"), True,

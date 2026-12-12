@@ -29,7 +29,7 @@ function Sources({ sources }) {
       {open && (
         <ul>
           {sources.map((s, i) => (
-            <li key={i}><code>p.{s.page}</code><span>{s.snippet}…</span></li>
+            <li key={i}><code>{s.file || 'document'} · p.{s.page}</code><span>{s.snippet}…</span></li>
           ))}
         </ul>
       )}
