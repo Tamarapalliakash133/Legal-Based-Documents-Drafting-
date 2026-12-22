@@ -10,6 +10,7 @@ Chambers is an AI-powered legal research and drafting platform built on a **hybr
 - **Generation:** LLM-based legal research responses and document drafting using retrieved context.
 - **Guardrails:** Input and output validation to enforce legal-domain restrictions and reduce unsafe or irrelevant responses.
 - **Caching:** Multi-layer caching for answers, embeddings, HyDE outputs, retrieval results, and LLM responses to reduce latency.
+- **Prompt packing:** Ranked references and only the relevant, recent chat history are packed into fixed budgets, retaining response space even on smaller model context windows.
 - **Storage:** Optional Redis for caching and MongoDB for logs, with in-memory fallbacks.
 - **Observability:** LangSmith tracing for retrieval, generation, guardrails, and drafting pipelines.
 

@@ -12,6 +12,7 @@ import rag.config as config
 from guardrails.input_rules import InputCheck, check_input
 from guardrails.output_rules import check_output
 from rag.cache_file import kv_get, kv_set, make_key
+from rag.context import format_documents, pack_history
 from rag.retriever import get_retriever
 from store_logs.db import log_event
 
@@ -74,8 +75,8 @@ def _needs_history(question: str) -> bool:
 
 def _history_messages(history: List[Dict]):
     msgs = []
-    for m in history[-config.HISTORY_TURNS:]:
-        content = (m.get("content") or "")[:1200]
+    for m in history:
+        content = m["content"]
         msgs.append(HumanMessage(content) if m["role"] == "user" else AIMessage(content))
     return msgs
 
@@ -89,7 +90,15 @@ def _history_text(history: List[Dict]) -> str:
 
 
 def _format_context(docs) -> str:
-    return "\n\n".join(f"[Source p.{d.metadata.get('page_label', d.metadata.get('page', '?'))}]\n{d.page_content}" for d in docs)
+    return format_documents(
+        docs,
+        total_char_budget=config.CHAT_CONTEXT_CHAR_BUDGET,
+        per_document_limit=config.CHAT_CONTEXT_DOCUMENT_CHARS,
+        formatter=lambda d: (
+            f"[Source p.{d.metadata.get('page_label', d.metadata.get('page', '?'))}]\n"
+            f"{d.page_content}"
+        ),
+    )
 
 
 def _sources(docs) -> List[dict]:
@@ -166,6 +175,13 @@ class RagEngine:
         q = guard.text
         if history and not _needs_history(q):
             history = []
+        elif history:
+            history = pack_history(
+                history,
+                max_messages=config.HISTORY_TURNS,
+                char_budget=config.CHAT_HISTORY_CHAR_BUDGET,
+                per_message_limit=config.CHAT_HISTORY_MESSAGE_CHARS,
+            )
 
     
         hist_sig = make_key(*[m["content"][:300] for m in history[-2:]]) if history else "-"

@@ -16,6 +16,7 @@ import rag.config as config
 from guardrails.input_rules import check_input
 from guardrails.output_rules import check_output
 from rag.cache_file import kv_get, kv_set, make_key
+from rag.context import clip_text, format_documents
 from rag.retriever import get_retriever
 from store_logs.db import log_event
 
@@ -88,7 +89,12 @@ class DraftEngine:
                                            use_hyde=False, rerank=False)
         except Exception:
             return ""
-        return "\n\n".join(f"[p.{d.metadata.get('page_label', '?')}] {d.page_content}" for d in res.docs)
+        return format_documents(
+            res.docs,
+            total_char_budget=config.DRAFT_REFERENCE_CHAR_BUDGET,
+            per_document_limit=config.CHAT_CONTEXT_DOCUMENT_CHARS,
+            formatter=lambda d: f"[p.{d.metadata.get('page_label', '?')}] {d.page_content}",
+        )
 
     @traceable(run_type="chain", name="draft_generator")
     async def _generate(self, system: str, user: str) -> AsyncIterator[str]:
@@ -123,11 +129,15 @@ class DraftEngine:
         yield {"type": "status", "stage": "researching"}
         reference = await asyncio.to_thread(self._reference, doc_type, details)
 
-        system = DRAFT_SYSTEM_PROMPT.format(doc_type=doc_type, workspace=workspace or "(none)",
+        system = DRAFT_SYSTEM_PROMPT.format(
+            doc_type=doc_type,
+            workspace=clip_text(workspace, config.DRAFT_WORKSPACE_CONTEXT_CHARS) or "(none)",
                                             reference=reference or "(none)")
-        user = f"Facts and instructions from the user:\n{details or '(none provided)'}"
-        if ocr_text:
-            user += f"\n\n<source_text>\n{ocr_text}\n</source_text>\n(Text extracted from an uploaded document - use it as a source of facts.)"
+        prompt_details = clip_text(details, config.DRAFT_DETAILS_CONTEXT_CHARS)
+        prompt_ocr = clip_text(ocr_text, config.DRAFT_OCR_CONTEXT_CHARS)
+        user = f"Facts and instructions from the user:\n{prompt_details or '(none provided)'}"
+        if prompt_ocr:
+            user += f"\n\n<source_text>\n{prompt_ocr}\n</source_text>\n(Text extracted from an uploaded document - use it as a source of facts.)"
 
         yield {"type": "status", "stage": "drafting"}
         parts, ttft = [], None

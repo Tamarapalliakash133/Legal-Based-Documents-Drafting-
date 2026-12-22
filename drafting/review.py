@@ -12,6 +12,7 @@ import rag.config as config
 from guardrails.input_rules import check_input
 from guardrails.output_rules import check_output
 from rag.cache_file import kv_get, kv_set, make_key
+from rag.context import clip_text, format_documents
 from rag.retriever import get_retriever
 from store_logs.db import log_event
 
@@ -141,8 +142,11 @@ class ReviewEngine:
         query = f"{document_type} {jurisdiction} missing clauses ambiguity risks enforceability"
         try:
             res = get_retriever().retrieve(query, use_hyde=False, rerank=False)
-            reference = "\n\n".join(
-                f"[p.{d.metadata.get('page_label', '?')}] {d.page_content}" for d in res.docs[:8]
+            reference = format_documents(
+                res.docs,
+                total_char_budget=config.REVIEW_REFERENCE_CHAR_BUDGET,
+                per_document_limit=config.CHAT_CONTEXT_DOCUMENT_CHARS,
+                formatter=lambda d: f"[p.{d.metadata.get('page_label', '?')}] {d.page_content}",
             )
             sources = []
             for d in res.docs[:8]:
@@ -186,8 +190,8 @@ class ReviewEngine:
         user = (
             f"Document type: {document_type or 'Unknown'}\n"
             f"Jurisdiction: {jurisdiction or 'Not stated - confirm it'}\n"
-            f"Matter context: {workspace or '(none)'}\n\n"
-            f"<document>\n{document_text}\n</document>"
+            f"Matter context: {clip_text(workspace, config.REVIEW_WORKSPACE_CONTEXT_CHARS) or '(none)'}\n\n"
+            f"<document>\n{clip_text(document_text, config.REVIEW_DOCUMENT_CONTEXT_CHARS)}\n</document>"
         )
 
         yield {"type": "status", "stage": "analyzing"}

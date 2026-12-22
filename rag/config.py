@@ -9,6 +9,14 @@ LLM_MODEL = "openai/gpt-6-luna"
 EMBEDDING_MODEL = "text-embedding-3-small"
 LLM_TEMPERATURE = 0.0
 
+
+def _positive_int_env(name: str, default: int) -> int:
+    """Read a tunable prompt budget without letting a bad env value break startup."""
+    try:
+        return max(1, int(os.getenv(name, default)))
+    except (TypeError, ValueError):
+        return default
+
 _ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PDF_PATH = os.getenv("PDF_PATH", os.path.join(_ROOT, "documents", "law_documents.pdf"))
 if not os.path.isabs(PDF_PATH):
@@ -42,11 +50,26 @@ HYDE_TIMEOUT_SECONDS = 1.6
 MAX_ANSWER_TOKENS = 700
 DRAFT_MAX_TOKENS = 2200
 DRAFT_MODEL = os.getenv("DRAFT_MODEL", LLM_MODEL)
-HISTORY_TURNS = 6           
+# Prompt budgets are deliberately expressed in characters, rather than a tokenizer
+# specific to one provider.  Legal text averages close to four characters per token,
+# so these defaults keep every request comfortably below a 16k-token context window
+# while reserving space for the response.
+HISTORY_TURNS = _positive_int_env("HISTORY_TURNS", 6)
+CHAT_HISTORY_CHAR_BUDGET = _positive_int_env("CHAT_HISTORY_CHAR_BUDGET", 3600)
+CHAT_HISTORY_MESSAGE_CHARS = _positive_int_env("CHAT_HISTORY_MESSAGE_CHARS", 900)
+CHAT_CONTEXT_CHAR_BUDGET = _positive_int_env("CHAT_CONTEXT_CHAR_BUDGET", 5000)
+CHAT_CONTEXT_DOCUMENT_CHARS = _positive_int_env("CHAT_CONTEXT_DOCUMENT_CHARS", 1400)
+DRAFT_REFERENCE_CHAR_BUDGET = _positive_int_env("DRAFT_REFERENCE_CHAR_BUDGET", 4500)
+DRAFT_DETAILS_CONTEXT_CHARS = _positive_int_env("DRAFT_DETAILS_CONTEXT_CHARS", 7500)
+DRAFT_OCR_CONTEXT_CHARS = _positive_int_env("DRAFT_OCR_CONTEXT_CHARS", 3500)
+DRAFT_WORKSPACE_CONTEXT_CHARS = _positive_int_env("DRAFT_WORKSPACE_CONTEXT_CHARS", 800)
+REVIEW_REFERENCE_CHAR_BUDGET = _positive_int_env("REVIEW_REFERENCE_CHAR_BUDGET", 4500)
+REVIEW_DOCUMENT_CONTEXT_CHARS = _positive_int_env("REVIEW_DOCUMENT_CONTEXT_CHARS", 11000)
+REVIEW_WORKSPACE_CONTEXT_CHARS = _positive_int_env("REVIEW_WORKSPACE_CONTEXT_CHARS", 600)
 ANSWER_CACHE_TTL_SECONDS = 60 * 60 * 24 * 3
 HYDE_CACHE_TTL_SECONDS = 60 * 60 * 24 * 7
 RETRIEVAL_CACHE_TTL_SECONDS = 60 * 60 * 6
-PROMPT_VERSION = "v3"      
+PROMPT_VERSION = "v4"
 
 MAX_CHAT_INPUT_CHARS = 4000
 MAX_DRAFT_INPUT_CHARS = 12000
