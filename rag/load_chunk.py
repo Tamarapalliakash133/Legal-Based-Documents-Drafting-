@@ -87,7 +87,7 @@ def build_index(force_rebuild : bool = False):
         collection.insert_one({
             "found_file": "yes and skip rebuilding",
             "pdf_path": manifest["pdf_path"],
-            "pdf_sha256": manifest["sha256"],
+            "pdf_sha256": manifest["sha256"]
         })
         return
 
